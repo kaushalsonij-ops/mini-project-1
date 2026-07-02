@@ -6,46 +6,132 @@ from sklearn.model_selection import train_test_split
 from sklearn.linear_model import LinearRegression
 from sklearn.metrics import r2_score
 
-st.set_page_config(page_title="Student Marks Prediction", layout="centered")
+# -------------------------------
+# Page Configuration
+# -------------------------------
+st.set_page_config(
+    page_title="Student Marks Prediction",
+    layout="centered"
+)
 
-st.title("Student Marks Prediction")
-st.write("This app predicts student marks based on number of hours studied using Linear Regression.")
+st.title("📚 Student Marks Prediction")
+st.write(
+    "This application predicts student marks based on the number of hours studied using Linear Regression."
+)
 
+# -------------------------------
+# Load Dataset
+# -------------------------------
 df = pd.read_csv("Marks.csv")
 
-x = df[["Study_hours"]]
-y = df[["Marks"]]
+# Features and Target
+X = df[["Study_hours"]]
+y = df["Marks"]
 
-x_train, x_test, y_train, y_test = train_test_split(x, y, test_size=0.2, random_state=42)
+# -------------------------------
+# Split Dataset
+# -------------------------------
+X_train, X_test, y_train, y_test = train_test_split(
+    X,
+    y,
+    test_size=0.2,
+    random_state=42
+)
 
+# -------------------------------
+# Train Model
+# -------------------------------
 model = LinearRegression()
-model.fit(x_train, y_train)
+model.fit(X_train, y_train)
 
-pred = model.predict(x_test)
-score = r2_score(y_test, pred)
+# Model Evaluation
+y_pred = model.predict(X_test)
+r2 = r2_score(y_test, y_pred)
 
+train_score = model.score(X_train, y_train)
+test_score = model.score(X_test, y_test)
 
+# -------------------------------
+# Display Dataset
+# -------------------------------
+with st.expander("📄 View Dataset"):
+    st.dataframe(df)
+
+# -------------------------------
+# Prediction Section
+# -------------------------------
 with st.container(border=True):
 
-    hours = st.number_input("Enter number of hours studied:", min_value=0.0, step=0.1,value=8.0)
+    st.subheader("Predict Student Marks")
+
+    hours = st.number_input(
+        "Enter Study Hours",
+        min_value=0.0,
+        max_value=24.0,
+        value=8.0,
+        step=0.5
+    )
 
     if st.button("Predict Marks"):
-        prediction = model.predict([[hours]])
-        st.success(f"Predicted Marks: {prediction[0][0]:.2f}")
 
-        st.info(f"Model Accuracy score: {score:.4f}")
+        input_data = pd.DataFrame(
+            [[hours]],
+            columns=["Study_hours"]
+        )
 
+        prediction = model.predict(input_data)
 
-        fig, ax = plt.subplots(figsize=(6,3))
-        ax.scatter(x,y, color='blue', label='Student Data',s=80)
+        st.success(f"Predicted Marks: {prediction[0]:.2f}")
 
-        ax.plot(x, model.predict(x), color='red', linewidth=1, label='Regression Line')
+        st.info(f"R² Score: {r2:.4f}")
 
-        ax.scatter(hours, prediction, color='green', s=100, label='Predicted Marks', marker='*')
-        ax.set_title("Student Marks vs Hours Studied")
-        ax.set_xlabel("Study hours") 
+        st.write(f"Training Accuracy: {train_score:.4f}")
+        st.write(f"Testing Accuracy: {test_score:.4f}")
+
+        st.write(
+            f"### Regression Equation\n"
+            f"**Marks = {model.coef_[0]:.2f} × Study Hours + {model.intercept_:.2f}**"
+        )
+
+        # -------------------------------
+        # Plot
+        # -------------------------------
+        fig, ax = plt.subplots(figsize=(7, 4))
+
+        # Original Data
+        ax.scatter(
+            df["Study_hours"],
+            df["Marks"],
+            color="blue",
+            s=70,
+            label="Student Data"
+        )
+
+        # Regression Line
+        X_sorted = X.sort_values(by="Study_hours")
+
+        ax.plot(
+            X_sorted,
+            model.predict(X_sorted),
+            color="red",
+            linewidth=2,
+            label="Regression Line"
+        )
+
+        # Predicted Point
+        ax.scatter(
+            hours,
+            prediction[0],
+            color="green",
+            marker="*",
+            s=250,
+            label="Predicted Marks"
+        )
+
+        ax.set_title("Student Marks vs Study Hours")
+        ax.set_xlabel("Study Hours")
         ax.set_ylabel("Marks")
-        ax.legend() 
-
+        ax.grid(True, linestyle="--", alpha=0.5)
+        ax.legend()
 
         st.pyplot(fig)
